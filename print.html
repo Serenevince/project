@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriPlan — Print Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  .print-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
+  .options-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1.5rem; position: sticky; top: 72px; }
+  .options-card h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1.25rem; padding-bottom: .75rem; border-bottom: 0.5px solid var(--border); }
+  .opt-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .opt-row:last-of-type { border-bottom: none; }
+  .opt-label { font-size: 13px; color: var(--text); }
+  .opt-sub { font-size: 11px; color: var(--text-faint); }
+  .toggle { position: relative; width: 40px; height: 22px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--border-md); border-radius: 99px; cursor: pointer; transition: background .2s; }
+  .toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform .2s; }
+  input:checked + .toggle-slider { background: var(--green); }
+  input:checked + .toggle-slider::before { transform: translateX(18px); }
+  /* ── PRINT PREVIEW ── */
+  .print-preview { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); }
+  .preview-toolbar { padding: 1rem 1.25rem; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .preview-toolbar span { font-size: 13px; color: var(--text-muted); }
+  .paper { padding: 2.5rem; }
+  .paper-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 2px solid var(--text); }
+  .paper-logo { font-family: 'DM Serif Display', serif; font-size: 24px; }
+  .paper-meta { text-align: right; font-size: 12px; color: var(--text-muted); line-height: 1.7; }
+  .paper-title { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 1.25rem; }
+  .paper-meal { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; padding: 12px 0; border-bottom: 0.5px solid var(--border); align-items: start; }
+  .paper-meal:last-child { border-bottom: none; }
+  .pm-type { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text-faint); margin-bottom: 3px; }
+  .pm-name { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .pm-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .pm-macros { font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+  .pm-cal { font-size: 16px; font-weight: 600; text-align: right; }
+  .pm-cal-lbl { font-size: 10px; color: var(--text-faint); }
+  .paper-totals { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 2px solid var(--text); text-align: center; }
+  .pt-val { font-size: 18px; font-weight: 600; }
+  .pt-lbl { font-size: 10px; color: var(--text-faint); text-transform: uppercase; }
+  .grocery-section { margin-top: 2rem; padding-top: 1.5rem; border-top: 0.5px solid var(--border); }
+  .grocery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+  .grocery-cat h4 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); margin-bottom: 6px; }
+  .grocery-item { font-size: 13px; color: var(--text); padding: 3px 0; display: flex; align-items: center; gap: 8px; }
+  .grocery-item::before { content: '☐'; font-size: 14px; color: var(--text-faint); }
+  .empty-state { text-align: center; padding: 3rem; color: var(--text-faint); }
+  /* ── PRINT STYLES ── */
+  @media print {
+    nav, .options-card, .preview-toolbar, footer { display: none !important; }
+    .print-layout { grid-template-columns: 1fr !important; }
+    .print-preview { border: none !important; border-radius: 0 !important; }
+    .paper { padding: 0 !important; }
+    body { background: white !important; }
+  }
+  @media(max-width:720px){ .print-layout{grid-template-columns:1fr} .options-card{position:static} }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo"><span class="logo-dot"></span>NutriPlan</a>
+  <div class="nav-links" id="nav-links"></div>
+</nav>
+
+<div class="page-header">
+  <h1>🖨️ Print Meal Plan</h1>
+  <p>Preview and print your meal plan. Stick it on the fridge or save as PDF.</p>
+</div>
+
+<div class="container">
+  <div class="print-layout">
+    <!-- Options -->
+    <div class="options-card">
+      <h2>Print options</h2>
+      <div class="opt-row">
+        <div><div class="opt-label">Meal descriptions</div><div class="opt-sub">Include full dish descriptions</div></div>
+        <label class="toggle"><input type="checkbox" id="optDesc" checked onchange="renderPreview()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <div><div class="opt-label">Macros per meal</div><div class="opt-sub">Show carbs, protein, fat</div></div>
+        <label class="toggle"><input type="checkbox" id="optMacros" checked onchange="renderPreview()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <div><div class="opt-label">Grocery list</div><div class="opt-sub">Append shopping list below</div></div>
+        <label class="toggle"><input type="checkbox" id="optGrocery" checked onchange="renderPreview()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <div><div class="opt-label">Daily totals</div><div class="opt-sub">Summary row at the bottom</div></div>
+        <label class="toggle"><input type="checkbox" id="optTotals" checked onchange="renderPreview()"><span class="toggle-slider"></span></label>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:1.25rem" onclick="window.print()">🖨️ Print / Save PDF</button>
+      <a href="index.html" class="btn btn-outline" style="width:100%;margin-top:8px;justify-content:center">← Generate new plan</a>
+    </div>
+
+    <!-- Preview -->
+    <div class="print-preview" id="printPreview">
+      <div class="preview-toolbar">
+        <span>Print preview</span>
+        <button class="btn btn-outline" style="height:32px;font-size:12px" onclick="window.print()">Print</button>
+      </div>
+      <div class="paper" id="paperContent">
+        <div class="empty-state">
+          <div style="font-size:36px;margin-bottom:1rem">🖨️</div>
+          <p>Generate a meal plan on the <a href="index.html" style="color:var(--green)">Meal Planner</a> page first, then come back here to print it.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>© 2026 NutriPlan &nbsp;·&nbsp; Nutritional values are estimates.</footer>
+
+<script src="data.js"></script>
+<script>
+  renderNav('print.html');
+  const CAT_ICONS = { Produce: '🥦', Protein: '🥩', Dairy: '🧀', Pantry: '🫙' };
+  const CAT_ORDER = ['Produce', 'Protein', 'Dairy', 'Pantry'];
+
+  function renderPreview() {
+    const { plan, meta } = loadPlan();
+    if (!plan) return;
+
+    const showDesc   = document.getElementById('optDesc').checked;
+    const showMacros = document.getElementById('optMacros').checked;
+    const showGrocery= document.getElementById('optGrocery').checked;
+    const showTotals = document.getElementById('optTotals').checked;
+
+    const today = new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    const tCal  = plan.reduce((s,m)=>s+m.calories,0);
+    const tC    = plan.reduce((s,m)=>s+m.carbs,0);
+    const tP    = plan.reduce((s,m)=>s+m.protein,0);
+    const tF    = plan.reduce((s,m)=>s+m.fat,0);
+
+    const mealsHtml = plan.map(m => `
+      <div class="paper-meal">
+        <div>
+          <div class="pm-type">${m.type}</div>
+          <div class="pm-name">${m.name}</div>
+          ${showDesc ? `<div class="pm-desc">${m.desc}</div>` : ''}
+          ${showMacros ? `<div class="pm-macros">${m.carbs}g carbs · ${m.protein}g protein · ${m.fat}g fat</div>` : ''}
+        </div>
+        <div><div class="pm-cal">${m.calories}</div><div class="pm-cal-lbl">kcal</div></div>
+      </div>`).join('');
+
+    const totalsHtml = showTotals ? `
+      <div class="paper-totals">
+        <div><div class="pt-val">${tCal}</div><div class="pt-lbl">Calories</div></div>
+        <div><div class="pt-val" style="color:var(--blue)">${tC}g</div><div class="pt-lbl">Carbs</div></div>
+        <div><div class="pt-val" style="color:var(--green)">${tP}g</div><div class="pt-lbl">Protein</div></div>
+        <div><div class="pt-val" style="color:var(--amber)">${tF}g</div><div class="pt-lbl">Fat</div></div>
+      </div>` : '';
+
+    let groceryHtml = '';
+    if (showGrocery) {
+      const collected = {};
+      plan.forEach(m => (m.ingredients||[]).forEach(ing => {
+        const cat = categorizeIngredient(ing);
+        if (!collected[cat]) collected[cat] = new Set();
+        collected[cat].add(ing);
+      }));
+      const cats = CAT_ORDER.filter(c => collected[c]).map(c => `
+        <div class="grocery-cat">
+          <h4>${CAT_ICONS[c]} ${c}</h4>
+          ${[...collected[c]].map(i => `<div class="grocery-item">${i}</div>`).join('')}
+        </div>`).join('');
+      groceryHtml = `
+        <div class="grocery-section">
+          <div style="font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:.5rem">Grocery List</div>
+          <div class="grocery-grid">${cats}</div>
+        </div>`;
+    }
+
+    document.getElementById('paperContent').innerHTML = `
+      <div class="paper-header">
+        <div class="paper-logo">NutriPlan</div>
+        <div class="paper-meta">
+          ${meta ? meta.diet + ' diet · ' + meta.calories + ' kcal goal' : ''}<br>
+          ${today}
+        </div>
+      </div>
+      <div class="paper-title">Today's Meal Plan</div>
+      ${mealsHtml}
+      ${totalsHtml}
+      ${groceryHtml}
+    `;
+  }
+
+  const { plan } = loadPlan();
+  if (plan) renderPreview();
+</script>
+</body>
+</html>

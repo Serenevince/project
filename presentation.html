@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriPlan — Architecture & Walkthrough Slideshow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF9F6;
+    --primary: #1E2327;
+    --accent: #1D9E75;
+    --muted: #666660;
+    --mint: #E1F5EE;
+    --white: #FFFFFF;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    --border: rgba(0, 0, 0, 0.06);
+    --font-serif: 'DM Serif Display', serif;
+    --font-sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--primary);
+    font-family: var(--font-sans);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    user-select: none;
+  }
+
+  /* ── HEADER & PROGRESS ── */
+  header {
+    padding: 1.5rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    z-index: 10;
+    background: var(--bg);
+  }
+  .logo {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    color: var(--accent);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .slide-tracker {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* ── PRESENTATION CANVAS ── */
+  .presentation-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 3rem;
+    position: relative;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    max-width: 1200px;
+    height: 100%;
+    max-height: 600px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+    flex-direction: column;
+    animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .slide.active {
+    display: flex;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Decorative vertical accent bar on slides */
+  .slide::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 15%;
+    height: 70%;
+    width: 5px;
+    background: var(--accent);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .slide-header {
+    margin-bottom: 2rem;
+  }
+  .slide-title {
+    font-family: var(--font-serif);
+    font-size: 32px;
+    color: var(--accent);
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  /* ── LAYOUT TEMPLATES ── */
+  .grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+    align-items: start;
+    flex: 1;
+    overflow-y: auto;
+  }
+  
+  .col h3 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: var(--primary);
+    margin-bottom: 1.25rem;
+    font-weight: 400;
+  }
+
+  ul.bullets {
+    list-style: none;
+  }
+  ul.bullets li {
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    color: var(--primary);
+    padding-left: 1.25rem;
+    position: relative;
+  }
+  ul.bullets li::before {
+    content: '✦';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: bold;
+  }
+  ul.bullets li strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Code Block panel */
+  .code-block {
+    background: var(--mint);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.25rem;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--primary);
+    overflow-x: auto;
+    max-height: 380px;
+  }
+
+  /* Title Slide Custom Style */
+  .slide.title-slide {
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .slide.title-slide::before {
+    top: 10%;
+    height: 80%;
+    width: 6px;
+  }
+  .slide.title-slide h1 {
+    font-family: var(--font-serif);
+    font-size: 48px;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  .slide.title-slide h2 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--primary);
+    margin-bottom: 1.5rem;
+  }
+  .slide.title-slide p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 800px;
+    margin-bottom: 2.5rem;
+  }
+  .slide.title-slide .app-link {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 8px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 30px;
+    transition: all 0.2s;
+  }
+  .slide.title-slide .app-link:hover {
+    background: var(--mint);
+  }
+
+  /* ── CONTROLS & FOOTER ── */
+  footer {
+    padding: 1.5rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    z-index: 10;
+  }
+  .footer-text {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.15s;
+    outline: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--mint);
+  }
+  .btn:active {
+    transform: scale(0.95);
+  }
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    border-color: var(--border);
+    color: var(--primary);
+    background: var(--white);
+  }
+
+  /* Progress track bar at top of window */
+  .top-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 4px;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s ease;
+    z-index: 100;
+  }
+
+  @media(max-width: 768px) {
+    header, footer { padding: 1rem 1.5rem; }
+    .presentation-container { padding: 1rem; }
+    .slide { padding: 1.5rem; }
+    .grid-2col { grid-template-columns: 1fr; gap: 1rem; }
+    .slide-title { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-progress" id="topProgress"></div>
+
+<header>
+  <a href="#" class="logo"><span class="logo-dot"></span>NutriPlan</a>
+  <div class="slide-tracker" id="tracker">Slide 1 of 12</div>
+</header>
+
+<div class="presentation-container">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide title-slide active">
+    <h1>NutriPlan — Fitness & Diet Suite</h1>
+    <h2>Comprehensive Source Code & Architecture Walkthrough</h2>
+    <p>
+      An in-depth analysis of a zero-backend, client-side static application leveraging vanilla HTML5, CSS variables, and modern ES6 JavaScript for nutrition calculations and state tracking.
+    </p>
+    <a href="https://clouds-3.github.io/NutriPlan-Fitness/" target="_blank" class="app-link">🔗 Open Live Project Website</a>
+  </section>
+
+  <!-- SLIDE 2: MISSION & PHILOSOPHY -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Project Overview & Philosophy</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Why Client-Side Only?</h3>
+        <ul class="bullets">
+          <li><strong>Zero Hosting Costs:</strong> Deploys globally for free using static hosts like GitHub Pages. No server bills, no API database costs, or domain query setups.</li>
+          <li><strong>Maximum Performance:</strong> Portions, calculators, and trackers run entirely locally inside the user's browser context. Loads in under 100 milliseconds.</li>
+          <li><strong>Strict User Privacy:</strong> No login or auth credentials required. Weight metrics, health details, daily plans, and grocery checkboxes stay on the user's local disk.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Functional Goals</h3>
+        <ul class="bullets">
+          <li><strong>Personalized Meal Portions:</strong> Scales macros and recipe weights in real-time matching 6 primary diets (Balanced, Keto, Mediterranean, Paleo, Vegan, Vegetarian).</li>
+          <li><strong>BMR & TDEE Calculations:</strong> Couples standard physiological formulas directly into the planner options.</li>
+          <li><strong>Shopping Consolidation:</strong> Consolidated list card groupings with checkbox state caches.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: TECH STACK -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Core Technology Stack</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Architecture Details</h3>
+        <ul class="bullets">
+          <li><strong>Semantic HTML5:</strong> Structured markup for layout panels, inputs, and options. No heavy frameworks to load.</li>
+          <li><strong>CSS Variables Theme:</strong> Defined in <code>common.css</code>. Custom variables control layouts, spacing, and colors. Supports transitions for dark and light modes.</li>
+          <li><strong>Vanilla JavaScript (ES6):</strong> Orchestrates random meal selection, portion calculations, database lookups, and DOM state updates without bundlers (Webpack, Vite, npm).</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Client-Side Storage State</h3>
+        <ul class="bullets">
+          <li><strong>sessionStorage (Active Plan):</strong> Tracks generated daily meals (<code>nutriplan_plan</code>) and menu configurations (<code>nutriplan_meta</code>). Dissolves upon tab closure.</li>
+          <li><strong>localStorage (App Settings):</strong> Holds permanent options, including <code>nutriplan_dark</code> (mode settings), <code>nutriplan_accent</code> (theme colors), and <code>nutriplan_checked</code> (grocery list).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: DIRECTORY MAP -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Codebase Directory Map</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Functional Modules</h3>
+        <ul class="bullets">
+          <li><strong>index.html (Meal Planner):</strong> Main dashboard featuring diet selectors, daily calorie calculators, macro meters, and generated meal cards.</li>
+          <li><strong>calories.html (Calorie Calc):</strong> Biological profile forms that output TDEE metrics and forward targets back to the planner portal.</li>
+          <li><strong>grocery.html (Shopping list):</strong> Consolidated checklist board that aggregates ingredients from active session plans.</li>
+          <li><strong>weekly.html (Weekly grid):</strong> 7-day schedule layouts with average macro statistics blocks.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>System Engines</h3>
+        <ul class="bullets">
+          <li><strong>data.js (Logic Core):</strong> Houses the primary recipe database (<code>mealDB</code>), active meal slot guides, and ingredient categorizer rules. Loaded on every page.</li>
+          <li><strong>common.css (Design System):</strong> The core styles layout, reset rules, color styles, and buttons templates.</li>
+          <li><strong>print.html (Print Engine):</strong> Minimalist preview layout which handles window print media queries to cleanly output PDF files.</li>
+          <li><strong>dark.html (Settings page):</strong> Customize app accents, unit system scales, and toggling dark theme.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: DATA ENGINE DEEP DIVE -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Data Engine Deep Dive (data.js)</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Central Database Structure</h3>
+        <ul class="bullets">
+          <li><strong>mealDB Database:</strong> Hardcoded object mapping diets (e.g. Balanced, Keto, Vegan) to meal categories, each containing specific recipes with name, description, calories, macros, and ingredients.</li>
+          <li><strong>mealSlots Mapping:</strong> Array keys defining active daily slots based on meals-per-day settings (2: Lunch/Dinner; 3: Breakfast/Lunch/Dinner; etc.).</li>
+          <li><strong>macroPcts Mapping:</strong> Sets exact macronutrient distributions (e.g. Keto: 5% carb/25% prot/70% fat; Balanced: 50% carb/25% prot/25% fat).</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Shared Utility Core</h3>
+        <ul class="bullets">
+          <li><strong>renderNav(activePage):</strong> Re-renders links and header dynamically on page load to prevent duplication across the 6 static files.</li>
+          <li><strong>categorizeIngredient(item):</strong> Categorizes ingredients into Produce, Protein, Dairy, or Pantry using a substring matching lookup.</li>
+          <li><strong>Theme Init IIFE:</strong> Automatically reads local storage flags on page load to apply dark mode classes and accent overrides instantly.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: SCALING PORTIONS -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Portion Scaling Algorithm</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>The Mathematics</h3>
+        <ul class="bullets">
+          <li><strong>Calorie Budgeting:</strong> The user's target calorie intake is divided equally across the selected meal slots: <br><code>perMeal = Math.round(calGoal / slots.length)</code></li>
+          <li><strong>Scaling Multiplier:</strong> Calculated against the matched database recipe: <br><code>scale = perMeal / base.calories</code></li>
+          <li><strong>Proportional Adjustment:</strong> Portions and macros scale dynamically: <br><code>calories = Math.round(base.calories * scale)</code><br><code>protein = Math.round(base.protein * scale)</code></li>
+          <li><strong>Fallback Safeguard:</strong> Falls back to the 'Balanced' category if a diet or slot is missing, preventing system crashes.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="code-block">
+function generatePlan(diet, calGoal, slotCount) {
+  const slots = mealSlots[slotCount];
+  const dietData = mealDB[diet] || mealDB['Balanced'];
+  const perMeal = Math.round(calGoal / slots.length);
+
+  return slots.map(slot => {
+    const pool = dietData[slot] || fallback[slot];
+    const base = pool[Math.floor(Math.random() * pool.length)];
+    const scale = perMeal / base.calories;
+
+    return {
+      type: slot,
+      name: base.name,
+      calories: Math.round(base.calories * scale),
+      carbs: Math.round(base.carbs * scale),
+      protein: Math.round(base.protein * scale),
+      fat: Math.round(base.fat * scale),
+      ingredients: base.ingredients || []
+    };
+  });
+}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: METABOLIC ENGINE -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Calorie & Metabolic Calculator</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Mifflin-St Jeor Equation</h3>
+        <ul class="bullets">
+          <li><strong>BMR Calculation:</strong> Determines calories burned at complete rest based on weight (kg), height (cm), and age:
+            <br>&bull; Male: <code>(10 * w) + (6.25 * h) - (5 * age) + 5</code>
+            <br>&bull; Female: <code>(10 * w) + (6.25 * h) - (5 * age) - 161</code>
+          </li>
+          <li><strong>Activity Multipliers (TDEE):</strong>
+            <br>&bull; Sedentary: <code>BMR * 1.2</code>
+            <br>&bull; Lightly Active: <code>BMR * 1.375</code>
+            <br>&bull; Moderately Active: <code>BMR * 1.55</code>
+            <br>&bull; Very Active: <code>BMR * 1.725</code>
+            <br>&bull; Extremely Active: <code>BMR * 1.9</code>
+          </li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Goal & Macro Allocations</h3>
+        <ul class="bullets">
+          <li><strong>Lose Weight (Cut):</strong> Sets a 20% deficit target: <code>TDEE * 0.80</code>.</li>
+          <li><strong>Maintain Weight:</strong> Sets target equal to calculated TDEE.</li>
+          <li><strong>Gain Muscle (Bulk):</strong> Sets a 10% surplus target: <code>TDEE * 1.10</code>.</li>
+          <li><strong>Macro Splits:</strong> Carbs are allocated at 45% (4 kcal/g), Protein at 25% (4 kcal/g), and Fat at 30% (9 kcal/g).</li>
+          <li><strong>Planner Sync:</strong> Saves target value to <code>sessionStorage</code> and redirects to <code>index.html</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: GROCERY CONSOLIDATOR -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Grocery List Consolidator (grocery.html)</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Consolidation Algorithm</h3>
+        <ul class="bullets">
+          <li><strong>Aggregation:</strong> Loops through all ingredients from the generated active plan.</li>
+          <li><strong>Duplicate Removal:</strong> Stores ingredients in category-specific sets to filter out duplicates.</li>
+          <li><strong>Category Routing:</strong> Uses the <code>categorizeIngredient</code> helper function in <code>data.js</code> to sort items into Produce, Protein, Dairy, or Pantry based on keyword matching.</li>
+          <li><strong>UI Rendering:</strong> Outputs category cards with items sorted alphabetically, making shopping easier.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>State & Shopping Tracker</h3>
+        <ul class="bullets">
+          <li><strong>Persistence:</strong> Item checklist states are stored in <code>localStorage</code> under <code>nutriplan_checked</code> to preserve checkboxes across sessions.</li>
+          <li><strong>Checklist Logic:</strong> Toggling checkboxes updates the style sheets (adding <code>.checked</code> class for line-through styling) and re-calculates progress.</li>
+          <li><strong>Progress Calculations:</strong>
+            <br><code>done = allItems.filter(i => checkedItems[i]).length</code>
+            <br><code>pct = Math.round((done / allItems.length) * 100)</code>
+            <br>Updates the progress bar width and labels dynamically.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: WEEKLY PLANNER -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Weekly Schedule Generator (weekly.html)</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>7-Day Schedule Generator</h3>
+        <ul class="bullets">
+          <li><strong>Weekly Grid:</strong> Loops through all 7 days of the week, running the planner engine independently for each day.</li>
+          <li><strong>Accordion Layout:</strong> Collapses day rows using the <code>.collapsed</code> class to keep the interface tidy. Clicking a day row header toggles this class to expand meals.</li>
+          <li><strong>Calendar Syncing:</strong> Calculates calendar dates dynamically based on the current week's Monday and highlights the active day with a green "Today" badge.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Weekly Aggregated Summary</h3>
+        <ul class="bullets">
+          <li><strong>Totals Metric:</strong> Sums up the calorie counts for all 7 days.</li>
+          <li><strong>Daily Calorie Averages:</strong> Computes the average daily calorie target: <code>Math.round(totalCals / 7)</code>.</li>
+          <li><strong>Macro Averages:</strong> Calculates and displays average daily carbohydrate, protein, and fat grams at the bottom of the page.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: PRINT & CUSTOM THEMES -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Print Engine & Theme System</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Print Layouts (print.html)</h3>
+        <ul class="bullets">
+          <li><strong>Custom Toggles:</strong> Choose whether to include meal descriptions, macros, grocery lists, and daily summary totals on the printed page.</li>
+          <li><strong>Print Preview:</strong> Renders a live mock "paper canvas" on-screen that updates as settings are toggled.</li>
+          <li><strong>Print Optimization:</strong> Uses <code>@media print</code> rules to hide navigation, footers, and option cards, formatting the plan to fit a physical A4 page.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Theme Customizer (dark.html)</h3>
+        <ul class="bullets">
+          <li><strong>Dark Mode Toggle:</strong> Swaps CSS variables by toggling the <code>.dark</code> class on the root HTML element. Saves state to <code>nutriplan_dark</code>.</li>
+          <li><strong>Accent Color Palette:</strong> Select custom primary colors (Green, Blue, Purple, Red, Orange, Black). Updates theme variables in <code>localStorage</code>.</li>
+          <li><strong>Metric Conversion Selector:</strong> Swap units (kg/cm to lb/in), saving choices to <code>nutriplan_unit</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: DESIGN SYSTEM -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Design System & UX Highlights</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Visual Theme Specifications</h3>
+        <ul class="bullets">
+          <li><strong>Curated Color Palette:</strong> Base Dark Slate (<code>#1E2327</code>) text, soft cream/light grey backgrounds (<code>#f5f4f0</code> / <code>#FAF9F6</code>), and clean white cards for visual structure.</li>
+          <li><strong>Emerald Green Accent:</strong> Main color <code>#1D9E75</code> represents health and nutrition.</li>
+          <li><strong>Mint Highlight:</strong> Soft backdrop color <code>#E1F5EE</code> highlights active items and badge elements.</li>
+          <li><strong>Typography Pairing:</strong>
+            <br>&bull; <em>DM Serif Display</em> for titles and headers.
+            <br>&bull; <em>DM Sans</em> for control forms, tabs, and body text.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Responsive CSS polish</h3>
+        <ul class="bullets">
+          <li><strong>Responsive Grid Layouts:</strong> Media queries stack panels on mobile screen widths (under 720px).</li>
+          <li><strong>Slide Entrance Animations:</strong> CSS <code>@keyframes fadeUp</code> animates card entries. Adding incremental delay offsets creates a cascading entrance effect.</li>
+          <li><strong>Micro-Interactions:</strong> Clean transitions (<code>transition: all 0.18s;</code>) on buttons and cards upon hover.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: DEPLOYMENT & ROADMAP -->
+  <section class="slide">
+    <div class="slide-header">
+      <h2 class="slide-title">Deployment, Performance & Roadmap</h2>
+    </div>
+    <div class="grid-2col">
+      <div class="col">
+        <h3>Hosting & Performance Specs</h3>
+        <ul class="bullets">
+          <li><strong>GitHub Pages Deployment:</strong> Hosted on a global static CDN, requiring zero-maintenance static configuration and providing high uptime.</li>
+          <li><strong>Instantaneous Page Loads:</strong> Low file footprints (less than 100KB total code weight) and absence of external frameworks ensure sub-100ms render speeds.</li>
+          <li><strong>Zero Server Operations:</strong> Scales infinitely with no database queries or backend maintenance.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Future Roadmap Ideas</h3>
+        <ul class="bullets">
+          <li><strong>Progressive Web App (PWA):</strong> Add offline service worker cache maps to enable complete access without internet connectivity.</li>
+          <li><strong>Persistent Databases:</strong> Leverage local <code>IndexedDB</code> to save multi-week plans and custom user meal logs locally.</li>
+          <li><strong>Format Exporters:</strong> Support downloading weekly schedules and shopping lists as CSV or JSON files.</li>
+          <li><strong>Offline AI Chef:</strong> Integrate local WebLLM script engines to suggest personalized recipes matching user macros.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <span class="footer-text">NutriPlan Slide Deck Walkthrough | Use Left/Right Arrow Keys or Space to Navigate</span>
+  <div class="controls">
+    <button class="btn" id="prevBtn" onclick="changeSlide(-1)" disabled>←</button>
+    <button class="btn" id="nextBtn" onclick="changeSlide(1)">→</button>
+  </div>
+</footer>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlideIndex = 0;
+
+  function updateSlideVisibility() {
+    slides.forEach((slide, idx) => {
+      slide.classList.toggle('active', idx === currentSlideIndex);
+    });
+
+    // Update trackers and controls
+    document.getElementById('tracker').textContent = `Slide ${currentSlideIndex + 1} of ${totalSlides}`;
+    document.getElementById('prevBtn').disabled = (currentSlideIndex === 0);
+    document.getElementById('nextBtn').disabled = (currentSlideIndex === totalSlides - 1);
+
+    // Update top progress bar width
+    const pct = ((currentSlideIndex + 1) / totalSlides) * 100;
+    document.getElementById('topProgress').style.width = pct + '%';
+  }
+
+  function changeSlide(direction) {
+    const nextIdx = currentSlideIndex + direction;
+    if (nextIdx >= 0 && nextIdx < totalSlides) {
+      currentSlideIndex = nextIdx;
+      updateSlideVisibility();
+    }
+  }
+
+  // Keyboard navigation hooks
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      changeSlide(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      changeSlide(-1);
+    }
+  });
+
+  // Init progress bar
+  updateSlideVisibility();
+</script>
+
+</body>
+</html>

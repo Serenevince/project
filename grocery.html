@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriPlan — Grocery List</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .cat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .cat-header { padding: 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 0.5px solid var(--border); }
+  .cat-icon { font-size: 18px; }
+  .cat-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .cat-count { margin-left: auto; font-size: 11px; color: var(--text-faint); background: var(--bg); padding: 2px 8px; border-radius: var(--radius-pill); }
+  .item-list { padding: 8px 0; }
+  .item-row { display: flex; align-items: center; gap: 12px; padding: 9px 16px; cursor: pointer; transition: background 0.1s; }
+  .item-row:hover { background: var(--bg); }
+  .item-row.checked { opacity: 0.45; }
+  .item-row.checked .item-name { text-decoration: line-through; }
+  .check-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .item-row.checked .check-box { background: var(--green); border-color: var(--green); }
+  .check-box svg { display: none; }
+  .item-row.checked .check-box svg { display: block; }
+  .item-name { font-size: 14px; color: var(--text); }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+  .toolbar-left { display: flex; gap: 8px; }
+  .progress-bar-wrap { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+  .progress-track { flex: 1; height: 6px; background: #e8e7e3; border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 99px; transition: width 0.4s ease; }
+  .progress-label { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+  .progress-pct { font-size: 18px; font-weight: 600; color: var(--green); white-space: nowrap; }
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-faint); }
+  .empty-state .ei { font-size: 40px; margin-bottom: 1rem; }
+  @media(max-width:640px){ .layout{grid-template-columns:1fr} }
+  @media print {
+    nav, .toolbar, footer { display: none !important; }
+    .cat-card { break-inside: avoid; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo"><span class="logo-dot"></span>NutriPlan</a>
+  <div class="nav-links" id="nav-links"></div>
+</nav>
+
+<div class="page-header">
+  <h1>🛒 Grocery List</h1>
+  <p>All ingredients from your meal plan, grouped by category. Check off items as you shop.</p>
+</div>
+
+<div class="container">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="btn btn-primary" onclick="regenerateFromHere()">↺ New plan & list</button>
+      <button class="btn btn-outline" onclick="uncheckAll()">☐ Uncheck all</button>
+    </div>
+    <button class="btn btn-outline" onclick="window.print()">🖨️ Print list</button>
+  </div>
+  <div class="progress-bar-wrap" id="progressWrap" style="display:none">
+    <div class="progress-pct" id="progressPct">0%</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel">0 of 0 items collected</div>
+  </div>
+  <div id="groceryOutput">
+    <div class="empty-state">
+      <div class="ei">🛒</div>
+      <p>Generate a meal plan first to see your grocery list.<br><br><a href="index.html" class="btn btn-primary" style="margin-top:8px">Go to Meal Planner</a></p>
+    </div>
+  </div>
+</div>
+
+<footer>© 2026 NutriPlan &nbsp;·&nbsp; Nutritional values are estimates.</footer>
+
+<script src="data.js"></script>
+<script>
+  renderNav('grocery.html');
+
+  const CAT_ICONS = { Produce: '🥦', Protein: '🥩', Dairy: '🧀', Pantry: '🫙' };
+  const CAT_ORDER = ['Produce', 'Protein', 'Dairy', 'Pantry'];
+  let checkedItems = JSON.parse(localStorage.getItem('nutriplan_checked') || '{}');
+  let allItems = [];
+
+  function saveChecked() {
+    localStorage.setItem('nutriplan_checked', JSON.stringify(checkedItems));
+  }
+
+  function updateProgress() {
+    if (!allItems.length) return;
+    const done = allItems.filter(i => checkedItems[i]).length;
+    const pct = Math.round((done / allItems.length) * 100);
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = `${done} of ${allItems.length} items collected`;
+  }
+
+  function toggleItem(key) {
+    checkedItems[key] = !checkedItems[key];
+    saveChecked();
+    const row = document.querySelector(`[data-key="${key}"]`);
+    if (row) row.classList.toggle('checked', checkedItems[key]);
+    updateProgress();
+  }
+
+  function uncheckAll() {
+    checkedItems = {};
+    saveChecked();
+    document.querySelectorAll('.item-row').forEach(r => r.classList.remove('checked'));
+    updateProgress();
+  }
+
+  function regenerateFromHere() {
+    window.location.href = 'index.html';
+  }
+
+  function buildList(plan) {
+    // Collect all ingredients
+    const collected = {};
+    plan.forEach(meal => {
+      (meal.ingredients || []).forEach(ing => {
+        const cat = categorizeIngredient(ing);
+        if (!collected[cat]) collected[cat] = new Set();
+        collected[cat].add(ing);
+      });
+    });
+
+    allItems = [];
+    CAT_ORDER.forEach(cat => {
+      if (collected[cat]) collected[cat].forEach(i => allItems.push(cat + ':' + i));
+    });
+
+    if (!allItems.length) {
+      document.getElementById('groceryOutput').innerHTML = '<div class="empty-state"><div class="ei">🥗</div><p>No ingredients found. Try generating a new plan.</p></div>';
+      return;
+    }
+
+    document.getElementById('progressWrap').style.display = 'flex';
+
+    const cardsHtml = CAT_ORDER.filter(cat => collected[cat]).map(cat => {
+      const items = [...collected[cat]];
+      const rows = items.map(ing => {
+        const key = cat + ':' + ing;
+        const isChecked = checkedItems[key] ? 'checked' : '';
+        return `
+          <div class="item-row ${isChecked}" data-key="${key}" onclick="toggleItem('${key}')">
+            <div class="check-box">
+              <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                <path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="item-name">${ing}</span>
+          </div>`;
+      }).join('');
+      return `
+        <div class="cat-card fade-up">
+          <div class="cat-header">
+            <span class="cat-icon">${CAT_ICONS[cat]}</span>
+            <span class="cat-name">${cat}</span>
+            <span class="cat-count">${items.length} items</span>
+          </div>
+          <div class="item-list">${rows}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('groceryOutput').innerHTML = `<div class="layout">${cardsHtml}</div>`;
+    updateProgress();
+  }
+
+  const { plan } = loadPlan();
+  if (plan) {
+    buildList(plan);
+  }
+</script>
+</body>
+</html>

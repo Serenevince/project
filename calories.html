@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriPlan — Calorie Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  /* ── LAYOUT ── */
+  .calc-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* ── FORM CARD ── */
+  .form-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    position: sticky;
+    top: 72px;
+  }
+  .form-card h2 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-faint);
+    margin-bottom: 1.25rem;
+    padding-bottom: .75rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  /* ── GENDER TOGGLE ── */
+  .gender-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gender-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 8px;
+    border: 1.5px solid var(--border-md);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all .18s;
+    user-select: none;
+  }
+  .gender-btn:hover { border-color: var(--green); color: var(--green); background: #E1F5EE; }
+  .gender-btn.active { border-color: var(--green); background: #E1F5EE; color: var(--green-dark); }
+  .gender-btn .g-icon { font-size: 24px; line-height: 1; }
+
+  /* ── SELECT WRAPPER ── */
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid var(--text-faint);
+    pointer-events: none;
+  }
+  .select-wrap select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    cursor: pointer;
+  }
+
+  /* ── CALCULATE BUTTON ── */
+  .calc-btn {
+    width: 100%;
+    height: 46px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background .15s, transform .1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .calc-btn:hover { background: var(--green-dark); }
+  .calc-btn:active { transform: scale(0.98); }
+
+  /* ── RESULT PANEL ── */
+  .result-panel { display: flex; flex-direction: column; gap: 1rem; }
+
+  .empty-result {
+    background: var(--surface);
+    border: 0.5px dashed var(--border-md);
+    border-radius: var(--radius);
+    padding: 4rem 2rem;
+    text-align: center;
+    color: var(--text-faint);
+  }
+  .empty-result .ei { font-size: 48px; margin-bottom: 1rem; display: block; }
+  .empty-result p { font-size: 14px; line-height: 1.6; max-width: 260px; margin: 0 auto; }
+
+  /* ── RESULT HERO ── */
+  .result-hero {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, #E1F5EE 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .result-hero .big-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 72px;
+    color: var(--green);
+    line-height: 1;
+    position: relative;
+  }
+  .result-hero .big-lbl { font-size: 15px; color: var(--text-muted); margin-top: 6px; }
+  .result-hero .big-sub {
+    font-size: 13px;
+    color: var(--text-faint);
+    margin-top: 10px;
+    background: var(--bg);
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: var(--radius-pill);
+    position: relative;
+  }
+
+  /* ── GOAL CARDS ── */
+  .goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .goal-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    transition: border-color .15s;
+  }
+  .goal-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .goal-card .gcal { font-size: 24px; font-weight: 600; color: var(--text); line-height: 1.2; }
+  .goal-card .gcal span { font-size: 13px; font-weight: 400; color: var(--text-faint); }
+  .goal-card .gdesc { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.6; }
+  .goal-card.active-goal { border-color: var(--green); background: #f0faf6; }
+  .goal-card.active-goal h3 { color: var(--green-dark); }
+
+  /* ── MACRO BARS ── */
+  .macro-result {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+  }
+  .macro-result-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); margin-bottom: 1rem; }
+  .macro-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .macro-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .macro-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .macro-row-label { font-size: 14px; color: var(--text); width: 110px; flex-shrink: 0; }
+  .macro-bar-track { flex: 1; height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .macro-bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+  .macro-row-pct { font-size: 12px; color: var(--text-faint); width: 32px; text-align: right; flex-shrink: 0; }
+  .macro-row-val { font-size: 14px; font-weight: 600; color: var(--text); width: 44px; text-align: right; flex-shrink: 0; }
+
+  /* ── USE BUTTON ── */
+  .use-btn {
+    width: 100%;
+    height: 46px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .use-btn:hover { background: var(--green-dark); }
+  .use-btn:disabled { background: var(--border-md); cursor: not-allowed; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .anim-1 { animation: fadeUp .3s ease .05s both; }
+  .anim-2 { animation: fadeUp .3s ease .12s both; }
+  .anim-3 { animation: fadeUp .3s ease .20s both; }
+  .anim-4 { animation: fadeUp .3s ease .28s both; }
+
+  @media(max-width: 760px) {
+    .calc-layout { grid-template-columns: 1fr; }
+    .form-card { position: static; }
+    .goals-grid { grid-template-columns: 1fr 1fr; }
+    .result-hero .big-num { font-size: 56px; }
+  }
+  @media(max-width: 480px) {
+    .goals-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo"><span class="logo-dot"></span>NutriPlan</a>
+  <div class="nav-links" id="nav-links"></div>
+</nav>
+
+<div class="page-header">
+  <h1>🧮 Calorie Calculator</h1>
+  <p>Calculate your personal daily calorie target using the Mifflin-St Jeor equation, then use it in your meal plan.</p>
+</div>
+
+<div class="container">
+  <div class="calc-layout">
+
+    <!-- LEFT: FORM -->
+    <div class="form-card">
+      <h2>Your details</h2>
+
+      <!-- Gender -->
+      <div class="field">
+        <label class="field-label">Biological sex</label>
+        <div class="gender-group">
+          <button class="gender-btn active" id="btn-male" onclick="selectGender('male')">
+            <span class="g-icon">👨</span> Male
+          </button>
+          <button class="gender-btn" id="btn-female" onclick="selectGender('female')">
+            <span class="g-icon">👩</span> Female
+          </button>
+        </div>
+      </div>
+
+      <!-- Age -->
+      <div class="field">
+        <label class="field-label" for="age">Age</label>
+        <input type="number" id="age" value="28" min="10" max="100" placeholder="Years">
+      </div>
+
+      <!-- Height -->
+      <div class="field">
+        <label class="field-label" for="height">Height (cm)</label>
+        <input type="number" id="height" value="170" min="100" max="250" placeholder="cm">
+      </div>
+
+      <!-- Weight -->
+      <div class="field">
+        <label class="field-label" for="weight">Weight (kg)</label>
+        <input type="number" id="weight" value="70" min="30" max="300" placeholder="kg">
+      </div>
+
+      <!-- Activity -->
+      <div class="field">
+        <label class="field-label" for="activity">Activity level</label>
+        <div class="select-wrap">
+          <select id="activity">
+            <option value="1.2">🪑 Sedentary — desk job, no exercise</option>
+            <option value="1.375">🚶 Lightly active — 1–3 days/week</option>
+            <option value="1.55" selected>🏃 Moderately active — 3–5 days/week</option>
+            <option value="1.725">🏋️ Very active — 6–7 days/week</option>
+            <option value="1.9">⚡ Extremely active — athlete / physical job</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Goal -->
+      <div class="field">
+        <label class="field-label" for="goal">Your goal</label>
+        <div class="select-wrap">
+          <select id="goal">
+            <option value="cut">🔥 Lose weight (cut — 20% deficit)</option>
+            <option value="maintain" selected>⚖️ Maintain current weight</option>
+            <option value="bulk">💪 Gain muscle (bulk — 10% surplus)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="calc-btn" id="calcBtn" onclick="calculate()">
+        ▶ Calculate my calories
+      </button>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div class="result-panel" id="resultPanel">
+      <div class="empty-result">
+        <span class="ei">🧮</span>
+        <p>Fill in your details on the left and click <strong>Calculate</strong> to see your personalised calorie target.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>© 2026 NutriPlan &nbsp;·&nbsp; This is an estimate only. Consult a healthcare provider for medical advice.</footer>
+
+<script src="data.js"></script>
+<script>
+  renderNav('calories.html');
+
+  let selectedGender = 'male';
+
+  // ── GENDER TOGGLE ──
+  function selectGender(g) {
+    selectedGender = g;
+    document.getElementById('btn-male').classList.toggle('active', g === 'male');
+    document.getElementById('btn-female').classList.toggle('active', g === 'female');
+  }
+
+  // ── INPUT VALIDATION ──
+  function getVal(id, fallback) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? fallback : v;
+  }
+
+  function validateInputs() {
+    const age = getVal('age', 0);
+    const h   = getVal('height', 0);
+    const w   = getVal('weight', 0);
+    const errors = [];
+    if (age < 10 || age > 100) errors.push('Age must be between 10 and 100.');
+    if (h < 100 || h > 250)    errors.push('Height must be between 100 and 250 cm.');
+    if (w < 30  || w > 300)    errors.push('Weight must be between 30 and 300 kg.');
+    return errors;
+  }
+
+  // ── CALCULATE ──
+  function calculate() {
+    const errors = validateInputs();
+    if (errors.length) {
+      document.getElementById('resultPanel').innerHTML = `
+        <div class="empty-result" style="border-color:#E24B4A;background:#FCEBEB">
+          <span class="ei">⚠️</span>
+          <p style="color:#993C1D">${errors.join('<br>')}</p>
+        </div>`;
+      return;
+    }
+
+    const age  = getVal('age', 28);
+    const h    = getVal('height', 170);
+    const w    = getVal('weight', 70);
+    const act  = parseFloat(document.getElementById('activity').value) || 1.55;
+    const goal = document.getElementById('goal').value;
+
+    // Mifflin-St Jeor BMR
+    const bmr = selectedGender === 'male'
+      ? (10 * w) + (6.25 * h) - (5 * age) + 5
+      : (10 * w) + (6.25 * h) - (5 * age) - 161;
+
+    const tdee   = Math.round(bmr * act);
+    const cut    = Math.round(tdee * 0.80);
+    const bulk   = Math.round(tdee * 1.10);
+    const target = goal === 'cut' ? cut : goal === 'bulk' ? bulk : tdee;
+
+    // Macros (balanced percentages)
+    const carbG = Math.round(target * 0.45 / 4);
+    const protG = Math.round(target * 0.25 / 4);
+    const fatG  = Math.round(target * 0.30 / 9);
+
+    const goalLabel = goal === 'cut' ? 'Lose weight'
+                    : goal === 'bulk' ? 'Gain muscle'
+                    : 'Maintain weight';
+
+    document.getElementById('resultPanel').innerHTML = `
+
+      <!-- HERO -->
+      <div class="result-hero anim-1">
+        <div class="big-num">${target.toLocaleString()}</div>
+        <div class="big-lbl">calories per day · <strong>${goalLabel}</strong></div>
+        <div class="big-sub">BMR: ${Math.round(bmr).toLocaleString()} kcal &nbsp;·&nbsp; TDEE: ${tdee.toLocaleString()} kcal</div>
+      </div>
+
+      <!-- GOAL CARDS -->
+      <div class="goals-grid anim-2">
+        <div class="goal-card ${goal === 'cut' ? 'active-goal' : ''}">
+          <h3>🔥 Lose weight</h3>
+          <div class="gcal">${cut.toLocaleString()} <span>kcal/day</span></div>
+          <div class="gdesc">20% calorie deficit. Aim to lose ~0.5 kg per week safely and sustainably.</div>
+        </div>
+        <div class="goal-card ${goal === 'maintain' ? 'active-goal' : ''}">
+          <h3>⚖️ Maintain weight</h3>
+          <div class="gcal">${tdee.toLocaleString()} <span>kcal/day</span></div>
+          <div class="gdesc">Your Total Daily Energy Expenditure. Eat this to stay at your current weight.</div>
+        </div>
+        <div class="goal-card ${goal === 'bulk' ? 'active-goal' : ''}">
+          <h3>💪 Gain muscle</h3>
+          <div class="gcal">${bulk.toLocaleString()} <span>kcal/day</span></div>
+          <div class="gdesc">10% calorie surplus. Supports lean muscle growth with minimal fat gain.</div>
+        </div>
+        <div class="goal-card">
+          <h3>📊 Your BMR</h3>
+          <div class="gcal">${Math.round(bmr).toLocaleString()} <span>kcal/day</span></div>
+          <div class="gdesc">Basal Metabolic Rate — calories burned at complete rest, just to keep you alive.</div>
+        </div>
+      </div>
+
+      <!-- MACRO BREAKDOWN -->
+      <div class="macro-result anim-3">
+        <div class="macro-result-title">Suggested macros for ${target.toLocaleString()} kcal</div>
+        <div class="macro-row">
+          <div class="macro-dot" style="background:var(--blue)"></div>
+          <div class="macro-row-label">Carbohydrates</div>
+          <div class="macro-bar-track">
+            <div class="macro-bar-fill" style="width:0%;background:var(--blue)" data-width="45"></div>
+          </div>
+          <div class="macro-row-pct">45%</div>
+          <div class="macro-row-val">${carbG}g</div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-dot" style="background:var(--green)"></div>
+          <div class="macro-row-label">Protein</div>
+          <div class="macro-bar-track">
+            <div class="macro-bar-fill" style="width:0%;background:var(--green)" data-width="25"></div>
+          </div>
+          <div class="macro-row-pct">25%</div>
+          <div class="macro-row-val">${protG}g</div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-dot" style="background:var(--amber)"></div>
+          <div class="macro-row-label">Fat</div>
+          <div class="macro-bar-track">
+            <div class="macro-bar-fill" style="width:0%;background:var(--amber)" data-width="30"></div>
+          </div>
+          <div class="macro-row-pct">30%</div>
+          <div class="macro-row-val">${fatG}g</div>
+        </div>
+      </div>
+
+      <!-- USE IN PLANNER BUTTON -->
+      <button class="use-btn anim-4" id="useBtn" onclick="useCalories(${target})">
+        Use ${target.toLocaleString()} kcal in Meal Planner →
+      </button>
+    `;
+
+    // Animate macro bars after DOM insert
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        document.querySelectorAll('.macro-bar-fill[data-width]').forEach(el => {
+          el.style.width = el.dataset.width + '%';
+        });
+      }, 300);
+    });
+  }
+
+  // ── USE IN MEAL PLANNER ──
+  function useCalories(cal) {
+    const btn = document.getElementById('useBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Redirecting…'; }
+    sessionStorage.setItem('nutriplan_suggested_cal', cal);
+    setTimeout(() => { window.location.href = 'index.html'; }, 300);
+  }
+
+  // ── LIVE RECALCULATE ON ENTER ──
+  ['age','height','weight'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') calculate();
+    });
+  });
+</script>
+</body>
+</html>

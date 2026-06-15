@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriPlan — Weekly Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+  .controls { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+  .controls .field { margin: 0; min-width: 140px; }
+  .week-grid { display: flex; flex-direction: column; gap: 12px; }
+  .day-row { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: fadeUp .3s ease both; }
+  .day-row-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 1.25rem; border-bottom: 0.5px solid var(--border); cursor: pointer; user-select: none; }
+  .day-label-wrap { display: flex; align-items: center; gap: 12px; }
+  .day-name { font-weight: 600; font-size: 14px; color: var(--text); }
+  .day-date { font-size: 12px; color: var(--text-faint); }
+  .day-total { font-size: 13px; color: var(--text-muted); }
+  .day-toggle { font-size: 12px; color: var(--text-faint); transition: transform .2s; }
+  .day-toggle.open { transform: rotate(180deg); }
+  .day-meals { display: none; padding: 10px 1.25rem 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .day-meals.collapsed { display: none; }
+  .mini-meal { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .mini-type { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text-faint); margin-bottom: 3px; }
+  .mini-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .mini-cal { font-size: 12px; color: var(--text-muted); }
+  .week-summary { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-top: 1.5rem; display: grid; grid-template-columns: repeat(5,1fr); gap: 1rem; text-align: center; }
+  .ws-val { font-size: 20px; font-weight: 600; color: var(--text); }
+  .ws-lbl { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
+  .today-badge { background: var(--green); color: white; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: var(--radius-pill); }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { padding: 5px 13px; border-radius: var(--radius-pill); border: 0.5px solid var(--border-md); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-muted); transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .pill:hover { border-color: var(--green); color: var(--green); background: #E1F5EE; }
+  .pill.active { background: #E1F5EE; border-color: var(--green); color: var(--green-dark); font-weight: 500; }
+  .day-row:nth-child(1){animation-delay:.05s}.day-row:nth-child(2){animation-delay:.1s}.day-row:nth-child(3){animation-delay:.15s}.day-row:nth-child(4){animation-delay:.2s}.day-row:nth-child(5){animation-delay:.25s}.day-row:nth-child(6){animation-delay:.3s}.day-row:nth-child(7){animation-delay:.35s}
+  @media(max-width:600px){ .week-summary{grid-template-columns:1fr 1fr} .controls{flex-direction:column;align-items:stretch} }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo"><span class="logo-dot"></span>NutriPlan</a>
+  <div class="nav-links" id="nav-links"></div>
+</nav>
+
+<div class="page-header">
+  <h1>📅 Weekly Meal Plan</h1>
+  <p>A full 7-day plan generated at once. Click any day to expand its meals.</p>
+</div>
+
+<div class="container">
+  <div class="controls">
+    <div class="field">
+      <label class="field-label">Diet</label>
+      <div class="pill-group" id="dietGroup">
+        <button class="pill active" data-diet="Balanced">Balanced</button>
+        <button class="pill" data-diet="Keto">Keto</button>
+        <button class="pill" data-diet="Mediterranean">Mediterranean</button>
+        <button class="pill" data-diet="Vegan">Vegan</button>
+        <button class="pill" data-diet="Vegetarian">Vegetarian</button>
+      </div>
+    </div>
+    <div class="field" style="min-width:130px">
+      <label class="field-label">Calories / day</label>
+      <input type="number" id="calories" value="2000" min="1000" max="4000" step="50">
+    </div>
+    <div class="field" style="min-width:120px">
+      <label class="field-label">Meals / day</label>
+      <select id="mealCount">
+        <option value="2">2 meals</option>
+        <option value="3" selected>3 meals</option>
+        <option value="4">4 meals</option>
+        <option value="5">5 meals</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="flex-shrink:0;height:40px" onclick="generateWeek()">▶ Generate week</button>
+  </div>
+
+  <div id="weekOutput">
+    <div style="text-align:center;padding:4rem 2rem;color:var(--text-faint)">
+      <div style="font-size:40px;margin-bottom:1rem">📅</div>
+      <p>Choose your preferences and click <strong>Generate week</strong>.</p>
+    </div>
+  </div>
+</div>
+
+<footer>© 2026 NutriPlan &nbsp;·&nbsp; Nutritional values are estimates.</footer>
+
+<script src="data.js"></script>
+<script>
+  renderNav('weekly.html');
+  let selectedDiet = 'Balanced';
+
+  document.getElementById('dietGroup').addEventListener('click', e => {
+    const pill = e.target.closest('.pill');
+    if (!pill) return;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedDiet = pill.dataset.diet;
+  });
+
+  const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+  function getDates() {
+    const today = new Date();
+    const dow = today.getDay(); // 0=Sun
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - ((dow + 6) % 7));
+    return DAYS.map((_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return d;
+    });
+  }
+
+  function isToday(date) {
+    const t = new Date();
+    return date.getDate() === t.getDate() && date.getMonth() === t.getMonth();
+  }
+
+  function formatDate(d) {
+    return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+  }
+
+  function generateWeek() {
+    const cal = parseInt(document.getElementById('calories').value) || 2000;
+    const count = parseInt(document.getElementById('mealCount').value);
+    const dates = getDates();
+
+    let totalCals = 0, totalCarb = 0, totalProt = 0, totalFat = 0;
+
+    const daysHtml = DAYS.map((day, i) => {
+      const plan = generatePlan(selectedDiet, cal, count);
+      const dayCal  = plan.reduce((s,m)=>s+m.calories, 0);
+      const dayCarb = plan.reduce((s,m)=>s+m.carbs, 0);
+      const dayProt = plan.reduce((s,m)=>s+m.protein, 0);
+      const dayFat  = plan.reduce((s,m)=>s+m.fat, 0);
+      totalCals += dayCal; totalCarb += dayCarb; totalProt += dayProt; totalFat += dayFat;
+
+      const todayBadge = isToday(dates[i]) ? '<span class="today-badge">Today</span>' : '';
+      const mealsHtml = plan.map(m => `
+        <div class="mini-meal">
+          <div class="mini-type">${m.type}</div>
+          <div class="mini-name">${m.name}</div>
+          <div class="mini-cal">${m.calories} kcal · ${m.protein}g protein</div>
+        </div>`).join('');
+
+      return `
+        <div class="day-row">
+          <div class="day-row-header" onclick="toggleDay(this)">
+            <div class="day-label-wrap">
+              <span class="day-name">${day}</span>
+              ${todayBadge}
+              <span class="day-date">${formatDate(dates[i])}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="day-total">${dayCal} kcal</span>
+              <span class="day-toggle open">▼</span>
+            </div>
+          </div>
+          <div class="day-meals ${isToday(dates[i]) ? '' : 'collapsed'}">${mealsHtml}</div>
+        </div>`;
+    }).join('');
+
+    const avgCal = Math.round(totalCals / 7);
+
+    document.getElementById('weekOutput').innerHTML = `
+      <div class="week-grid">${daysHtml}</div>
+      <div class="week-summary">
+        <div><div class="ws-val">${totalCals.toLocaleString()}</div><div class="ws-lbl">Total kcal</div></div>
+        <div><div class="ws-val">${avgCal}</div><div class="ws-lbl">Avg / day</div></div>
+        <div><div class="ws-val" style="color:var(--blue)">${Math.round(totalCarb/7)}g</div><div class="ws-lbl">Avg carbs</div></div>
+        <div><div class="ws-val" style="color:var(--green)">${Math.round(totalProt/7)}g</div><div class="ws-lbl">Avg protein</div></div>
+        <div><div class="ws-val" style="color:var(--amber)">${Math.round(totalFat/7)}g</div><div class="ws-lbl">Avg fat</div></div>
+      </div>`;
+  }
+
+  function toggleDay(header) {
+    const meals = header.nextElementSibling;
+    const toggle = header.querySelector('.day-toggle');
+    meals.classList.toggle('collapsed');
+    toggle.classList.toggle('open', !meals.classList.contains('collapsed'));
+  }
+</script>
+</body>
+</html>
